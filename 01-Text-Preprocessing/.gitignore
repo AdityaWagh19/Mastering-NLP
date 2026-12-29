@@ -1,0 +1,50 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Datasets
+data/raw/*
+data/processed/*
+!data/raw/.gitkeep
+!data/processed/.gitkeep
+
+# Python cache & bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
+
+# Hugging Face / model / embedding caches
+.cache/
+hf_cache/
+.huggingface/
+transformers_cache/
+nltk_data/
+
+# Large model weights & indices (>50 MB)
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.hdf5
+*.faiss
+*.index
+*.pkl.gz
+*.model
+*.syn1neg.npy
+*.wv.vectors*.npy
+wandb/
+mlruns/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

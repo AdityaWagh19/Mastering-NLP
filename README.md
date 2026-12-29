@@ -1,6 +1,6 @@
-<p align="center"><img src="./readme.jpg" alt="Mastering NLP" width="100%" /></p>
-
 # Mastering-NLP
+
+<p align="center"><img src="./readme.jpg" alt="Mastering NLP" width="100%" /></p>
 
 This repo is my hands-on track for learning core Natural Language Processing concepts from scratch by building end-to-end, self-contained notebook projects — starting with noisy text cleaning and classical representations, and working up to transformers, semantic search, summarization, and extractive QA. Every module pairs real-world benchmarks with clear theory, diagnostics, error analysis, and interview notes.
 

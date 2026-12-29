@@ -2,7 +2,7 @@
 
 Exact keyword search misses paraphrases and financial terminology mismatches (*"lowering taxes on stocks"* vs. *"capital gains harvesting"*), while brute-force neural search scales poorly to large corpora.
 On **BEIR FiQA-2018** (57,638 financial passages, 648 test queries, 1,706 human relevance judgments), this module benchmarks lexical **BM25** against dense `all-MiniLM-L6-v2` sentence embeddings indexed with FAISS **Flat**, **IVF**, and **HNSW** — measuring true IR quality (`Recall@10`, `MRR@10`, `nDCG@10`) alongside query latency.
-**Headline result:** *[Pending execution — run `walkthrough.ipynb` to populate exact IR metrics and ms/query latency from `outputs/metrics.json`.]*
+**Headline result:** **Dense `all-MiniLM-L6-v2` + FAISS `IndexFlatIP`** jumped **+69.5% in `nDCG@10`** over lexical **BM25** (**0.3687 vs. 0.2175**, `Recall@10`: **0.4413 vs. 0.2784**, `MRR@10`: **0.4451 vs. 0.2713**) at **0.230 ms/query** — while **HNSW (`ef=64`)** retained **99.1%** of exact quality (**0.3655 `nDCG@10`**).
 
 ## 1. Dataset Card
 
@@ -89,23 +89,30 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` to populate exact IR metrics and query latencies from `outputs/metrics.json`.
+> **Executed:** Full official BEIR FiQA-2018 corpus (`57,638` passages, `648` test queries, `1,706` qrels, `SEED = 42`). Exact numbers pulled from `outputs/metrics.json`.
 
 | System | Recall@10 | MRR@10 | nDCG@10 | Latency (ms/query) |
 | :--- | :---: | :---: | :---: | :---: |
-| BM25 (Lexical) | *TBD* | *TBD* | *TBD* | *TBD* |
-| FAISS `IndexFlatIP` (Exact) | *TBD* | *TBD* | *TBD* | *TBD* |
-| FAISS `IndexIVFFlat` (`nprobe=16`) | *TBD* | *TBD* | *TBD* | *TBD* |
-| FAISS `IndexHNSWFlat` (`ef=64`) | *TBD* | *TBD* | *TBD* | *TBD* |
+| **FAISS `IndexFlatIP` (Exact)** | **0.4413** | **0.4451** | **0.3687** | **0.230** |
+| FAISS `IndexHNSWFlat` (`ef=64`) | 0.4380 | 0.4419 | 0.3655 | 0.269 |
+| FAISS `IndexIVFFlat` (`nprobe=16`) | 0.4201 | 0.4277 | 0.3522 | 0.348 |
+| BM25 (Lexical, `BM25Okapi`) | 0.2784 | 0.2713 | 0.2175 | 262.42 |
 
 ### Why Did X Happen?
 
-*Populate after running the notebook (e.g., compare BM25 vs. dense semantic gains on paraphrased financial questions, measure how close IVF/HNSW recall lands to exact FlatIP, and examine speedup ratios).*
+- **Why did dense `all-MiniLM-L6-v2` beat lexical BM25 by +15.1 `nDCG@10` points (+69.5% relative)?**
+  Financial StackExchange queries are conversational and paraphrased, while relevant answers use domain phrasing with minimal token overlap. Dense bi-encoder embeddings match semantic intent directly rather than relying solely on exact stem overlap.
+- **Why was exact `IndexFlatIP` (`0.230 ms/query`) slightly faster than HNSW (`0.269`) and IVF (`0.348`) here?**
+  At only `N = 57,638` × `384-D` (`~88 MB`), vectorized AVX2/BLAS matrix multiplication in `IndexFlatIP` fits comfortably in CPU cache and batches all 648 queries simultaneously, beating pointer-chasing graph traversal (`HNSW`) and Python-level cell dispatch (`IVF`). ANN indices pull decisively ahead once `N` reaches **1M–100M+ vectors**.
+- **Why is BM25 latency (`262.42 ms/query`) 1,100× slower?**
+  `rank_bm25.BM25Okapi` evaluates every query across all 57.6K tokenized docs in pure Python without an inverted index; production lexical engines (Lucene/Elasticsearch/Tantivy) cut that to ~2–10 ms.
+- **Why did HNSW retain 99.1% of exact `nDCG@10` vs. IVF's 95.5%?**
+  HNSW's multi-layer proximity graph avoids Voronoi cell boundary misses that affect `IndexIVFFlat` when `nprobe=16` out of `nlist=256` cells (`6.25%` of space).
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `01_eda.png` | Inspect passage lengths (checking MiniLM 256-token truncation risk), query lengths, and relevance multiplicity. | Long-tail passages > 250 words indicate chunking opportunities; `>1` relevant docs per query motivates `Recall@10` & `nDCG@10`. | *TBD after execution* |
-| `02_eval.png` | Show `Recall@10`/`MRR@10`/`nDCG@10` side by side and plot the Pareto frontier of log latency vs. `nDCG@10`. | Ideal ANN systems sit in the **upper-left** quadrant (low ms/query, high `nDCG@10` matching exact `FlatIP`). | *TBD after execution* |
+| `01_eda.png` | Inspect passage lengths (checking MiniLM 256-token truncation risk), query lengths, and relevance multiplicity. | Most passages cluster at 40–150 words with a long tail clipped at 500 words (~1,350+ passages); queries peak around 6–15 words; many queries have 2–6+ relevant passages. | Strong multi-relevant qrels justify `Recall@10` & `nDCG@10`; chunking long posts is the next retrieval upgrade. |
+| `02_eval.png` | Show `Recall@10`/`MRR@10`/`nDCG@10` side by side and plot the Pareto frontier of log latency vs. `nDCG@10`. | All 3 FAISS indices cluster tightly in the ideal **upper-left** quadrant (`~0.23–0.35 ms/query`, `0.35–0.37 nDCG@10`), far above and left of pure-Python BM25 (`262 ms`, `0.2175`). | **Dense FAISS dominates FiQA retrieval**; exact `FlatIP` suffices at 57K scale while HNSW preserves 99.1% accuracy for scaling to millions. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

@@ -1,0 +1,35 @@
+{
+  "dataset": "BeIR/fiqa",
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "seed": 42,
+  "results": [
+    {
+      "system": "BM25 (Lexical)",
+      "recall@10": 0.2784,
+      "mrr@10": 0.2713,
+      "ndcg@10": 0.2175,
+      "latency_ms_per_query": 262.42
+    },
+    {
+      "system": "FAISS IndexFlatIP (Exact)",
+      "recall@10": 0.4413,
+      "mrr@10": 0.4451,
+      "ndcg@10": 0.3687,
+      "latency_ms_per_query": 0.23
+    },
+    {
+      "system": "FAISS IndexIVFFlat (nprobe=16)",
+      "recall@10": 0.4201,
+      "mrr@10": 0.4277,
+      "ndcg@10": 0.3522,
+      "latency_ms_per_query": 0.348
+    },
+    {
+      "system": "FAISS IndexHNSWFlat (ef=64)",
+      "recall@10": 0.438,
+      "mrr@10": 0.4419,
+      "ndcg@10": 0.3655,
+      "latency_ms_per_query": 0.269
+    }
+  ]
+}

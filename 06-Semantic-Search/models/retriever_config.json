@@ -1,0 +1,9 @@
+{
+  "embed_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "dim": 384,
+  "corpus_size": 57638,
+  "ivf_nlist": 256,
+  "ivf_nprobe": 16,
+  "hnsw_m": 32,
+  "hnsw_ef_search": 64
+}

@@ -42,6 +42,7 @@ nltk_data/
 *.wv.vectors*.npy
 wandb/
 mlruns/
+models/*_checkpoints/
 
 # OS & editor files
 .DS_Store

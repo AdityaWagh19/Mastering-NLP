@@ -23,7 +23,9 @@ Text classification estimates a posterior distribution $P(y = c \mid \mathbf{x})
 ### 2.1 Naive Bayes: Multinomial vs. Bernoulli (Syllabus Context)
 
 - **How it works:** Applies Bayes' theorem with the conditional independence ("naive") assumption across tokens given the class $c$:
-  $$\log P(c \mid \mathbf{x}) \propto \log P(c) + \sum_{t=1}^{|\mathcal{V}|} x_t \log P(w_t \mid c)$$
+
+$$\log P(c \mid \mathbf{x}) \propto \log P(c) + \sum_{t=1}^{|\mathcal{V}|} x_t \log P(w_t \mid c)$$
+
   - **Multinomial NB** *(used in notebook)* models token frequencies / TF-IDF weights with Lidstone/Laplace smoothing: $P(w_t \mid c) = \frac{N_{c,t} + \alpha}{N_c + \alpha |\mathcal{V}|}$.
   - **Bernoulli NB** models *binary presence/absence* of each word, explicitly penalizing words that are absent from the document — helpful on ultra-short texts where presence matters more than count.
   - Log-probabilities prevent floating-point underflow when multiplying small per-word probabilities.
@@ -34,8 +36,11 @@ Text classification estimates a posterior distribution $P(y = c \mid \mathbf{x})
 ### 2.2 Bidirectional LSTM (BiLSTM)
 
 - **How it works:** Maps tokens to dense embeddings and processes the sequence both left-to-right and right-to-left using gated memory cells (forget $f_t$, input $i_t$, output $o_t$ gates) that preserve gradients via an additive cell state $c_t$:
-  $$f_t = \sigma(W_f [h_{t-1}, x_t] + b_f), \quad i_t = \sigma(W_i [h_{t-1}, x_t] + b_i)$$
-  $$c_t = f_t \odot c_{t-1} + i_t \odot \tanh(W_c [h_{t-1}, x_t] + b_c), \quad h_t = o_t \odot \tanh(c_t)$$
+
+$$f_t = \sigma(W_f [h_{t-1}, x_t] + b_f), \quad i_t = \sigma(W_i [h_{t-1}, x_t] + b_i)$$
+
+$$c_t = f_t \odot c_{t-1} + i_t \odot \tanh(W_c [h_{t-1}, x_t] + b_c), \quad h_t = o_t \odot \tanh(c_t)$$
+
   Concatenating the final forward and backward hidden states $[\overrightarrow{h}_T; \overleftarrow{h}_1]$ forms a sequence summary passed to a linear classifier over 77 intents. Packed sequences (`pack_padded_sequence`) avoid wasting computation on `<pad>` tokens.
 - **Advantages:** Captures word order, local negation, and sequential phrasing; much lighter than Transformers.
 - **Disadvantages:** Inherently sequential (harder to parallelize across timesteps); trains embeddings from scratch on small datasets (10K rows), limiting rare-word semantics.
@@ -44,7 +49,9 @@ Text classification estimates a posterior distribution $P(y = c \mid \mathbf{x})
 ### 2.3 Fine-Tuned BERT (`bert-base-uncased`)
 
 - **How it works:** Deeply bidirectional Transformer encoder (12 layers, 12 attention heads, $d=768$) pretrained with Masked Language Modeling (MLM) and Next Sentence Prediction (NSP). Multi-head self-attention dynamically contextualizes every token against every other token:
-  $$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+
+$$\text{Attention}(Q, K, V) = \text{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right)V$$
+
   For classification, the input is formatted as `[CLS] tokens [SEP]`, and the final `[CLS]` representation feeds a dropout + linear head fine-tuned end-to-end with cross-entropy loss and small learning rate ($3 \times 10^{-5}$).
 - **Advantages:** Rich pretrained world & linguistic knowledge resolves polysemy and subtle intent paraphrasing even with only ~110 train examples per intent.
 - **Disadvantages:** High GPU memory/compute requirement; quadratic attention $O(L^2)$; slower inference than linear/LSTM models without distillation (e.g., DistilBERT) or quantization.

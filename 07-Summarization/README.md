@@ -30,7 +30,9 @@ Automatic summarization condenses a source text $X$ into a shorter summary $Y$ p
 ### 2.2 Extractive Summarization: TextRank
 
 - **How it works:** Unsupervised graph algorithm adapted from Google's PageRank. Each turn/sentence is a node $V_i$; undirected edge weights $w_{ij}$ equal pairwise TF-IDF cosine similarity. Node importance is updated iteratively until convergence:
-  $$S(V_i) = (1 - d) + d \sum_{V_j \in \text{In}(V_i)} \frac{w_{ji}}{\sum_{V_k \in \text{Out}(V_j)} w_{jk}} S(V_j)$$
+
+$$S(V_i) = (1 - d) + d \sum_{V_j \in \text{In}(V_i)} \frac{w_{ji}}{\sum_{V_k \in \text{Out}(V_j)} w_{jk}} S(V_j)$$
+
   with damping factor $d = 0.85$. Top-scoring turns are reordered chronologically.
 - **Advantages:** Unsupervised, factually grounded (never invents facts), fast, transparent scoring.
 - **Disadvantages:** On chat threads, central repeated banter (*"ok cool"*) can distort similarity; cannot convert 1st-person dialogue (*"I'm free at 7"*) into concise 3rd-person narrative (*"Anna is free at 7"*).
@@ -41,7 +43,9 @@ Automatic summarization condenses a source text $X$ into a shorter summary $Y$ p
 - **T5 (Text-to-Text Transfer Transformer)** *(used in notebook: `t5-small`)*: Unified encoder-decoder Transformer framing every NLP task as text-to-text via task prefixes (`"summarize: <dialogue>"`), pretrained with **span-corruption denoising** (masking contiguous spans with sentinel tokens).
 - **BART** *(syllabus counterpart)*: Combines a BERT-like bidirectional encoder with a GPT-like autoregressive decoder, pretrained to reconstruct documents corrupted by masking, deletion, sentence permutation, and rotation — widely used in `facebook/bart-large-cnn` / `bart-large-cnn-samsum`.
 - **Autoregressive Decoding & Beam Search:** At step $t$, the decoder emits $P(y_t \mid y_{<t}, X)$. Greedy decoding picks $\arg\max$ locally and can miss globally better phrasing. **Beam Search** (`num_beams=4`) tracks the top-$B$ partial hypotheses by cumulative log-probability:
-  $$\text{score}(Y) = \frac{1}{|Y|^\alpha} \sum_{t=1}^{|Y|} \log P(y_t \mid y_{<t}, X)$$
+
+$$\text{score}(Y) = \frac{1}{|Y|^\alpha} \sum_{t=1}^{|Y|} \log P(y_t \mid y_{<t}, X)$$
+
   where **length penalty** $\alpha$ prevents unfairly short outputs.
 - **Advantages:** Rewrites pronouns into speaker names, synthesizes across turns, compresses aggressively, matches human style closely.
 - **Disadvantages:** Higher compute cost; prone to **factual hallucination** (attributing an action to the wrong speaker or inventing dates/numbers); repetition loops without length/n-gram penalties.

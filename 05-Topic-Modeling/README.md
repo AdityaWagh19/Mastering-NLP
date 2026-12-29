@@ -24,7 +24,9 @@ Topic modeling discovers $K$ latent semantic themes from an unlabeled document c
 ### 2.1 Non-Negative Matrix Factorization (NMF)
 
 - **How it works:** Approximates the non-negative TF-IDF document-term matrix $V \in \mathbb{R}_{\ge 0}^{N \times |\mathcal{V}|}$ as a product of two low-rank non-negative matrices:
-  $$V \approx W H, \qquad W \in \mathbb{R}_{\ge 0}^{N \times K}, \; H \in \mathbb{R}_{\ge 0}^{K \times |\mathcal{V}|}$$
+
+$$V \approx W H, \qquad W \in \mathbb{R}_{\ge 0}^{N \times K}, \; H \in \mathbb{R}_{\ge 0}^{K \times |\mathcal{V}|}$$
+
   minimizing Frobenius reconstruction loss $\|V - WH\|_F^2$ with NNDSVD initialization. Non-negativity enforces purely *additive* parts-based topics.
 - **Advantages:** Fast, deterministic (`nndsvda`), produces sharp, crisp keywords on TF-IDF matrices.
 - **Disadvantages:** Linear bag-of-words model; requires choosing $K$ upfront; no probabilistic uncertainty over document mixtures.
@@ -33,7 +35,9 @@ Topic modeling discovers $K$ latent semantic themes from an unlabeled document c
 ### 2.2 Latent Dirichlet Allocation (LDA)
 
 - **How it works:** A generative probabilistic model where each document $d$ is a Dirichlet-drawn mixture over $K$ topics $\theta_d \sim \text{Dir}(\alpha)$, and each topic $k$ is a Dirichlet-drawn distribution over vocabulary words $\phi_k \sim \text{Dir}(\beta)$:
-  $$P(\mathbf{w}, \mathbf{z}, \boldsymbol{\theta}, \boldsymbol{\phi} \mid \alpha, \beta) = \prod_{k=1}^{K} P(\phi_k \mid \beta) \prod_{d=1}^{N} P(\theta_d \mid \alpha) \prod_{n=1}^{L_d} P(z_{d,n} \mid \theta_d) P(w_{d,n} \mid \phi_{z_{d,n}})$$
+
+$$P(\mathbf{w}, \mathbf{z}, \boldsymbol{\theta}, \boldsymbol{\phi} \mid \alpha, \beta) = \prod_{k=1}^{K} P(\phi_k \mid \beta) \prod_{d=1}^{N} P(\theta_d \mid \alpha) \prod_{n=1}^{L_d} P(z_{d,n} \mid \theta_d) P(w_{d,n} \mid \phi_{z_{d,n}})$$
+
   Inference approximates the intractable posterior via Variational Bayes (online multi-core in `gensim`) or Collapsed Gibbs Sampling.
 - **Advantages:** Principled soft mixed-membership (a paper can be 60% *RL* + 40% *transformers*); scales cleanly on long documents via online streaming.
 - **Disadvantages:** Bag-of-words ignores syntax & semantics; struggles on short/noisy text; requires tuning $K, \alpha, \beta$; sensitive to generic domain stopwords.
@@ -46,7 +50,9 @@ Topic modeling discovers $K$ latent semantic themes from an unlabeled document c
   2. **UMAP Reduction:** Projects embeddings nonlinearly from 384-D to 5-D (cosine metric), preserving local semantic neighborhoods without PCA's linearity constraint.
   3. **HDBSCAN Clustering:** Density-based hierarchical clustering automatically discovers clusters of varying shape/density and tags ambiguous documents as outliers (`-1`) instead of forcing garbage assignments.
   4. **Class-based TF-IDF (c-TF-IDF):** Concatenates all documents within each cluster $c$ into one pseudo-document and scores terms by cluster distinctiveness:
-     $$W_{t,c} = \text{tf}_{t,c} \cdot \log\!\left(1 + \frac{A}{f_t}\right)$$
+
+$$W_{t,c} = \text{tf}_{t,c} \cdot \log\!\left(1 + \frac{A}{f_t}\right)$$
+
      where $A$ is the average words per cluster and $f_t$ is total frequency of term $t$ across all clusters.
 - **Advantages:** Captures semantic paraphrasing & synonyms; handles short text naturally; isolates outliers (`-1`); supports n-gram labels and dynamic topics-over-time.
 - **Disadvantages:** Higher compute cost (GPU helps for encoding); UMAP introduces stochasticity; non-outlier assignment drops noisy documents (`outlier_pct`).

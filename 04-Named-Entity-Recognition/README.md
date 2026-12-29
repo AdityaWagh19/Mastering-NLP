@@ -37,7 +37,9 @@ Named Entity Recognition (NER) frames span extraction as structured **token clas
 - **How it works:** A BiLSTM maps each token to forward and backward contextual hidden states $h_t = [\overrightarrow{h}_t; \overleftarrow{h}_t]$ and projects to **emission scores** $P_{t, y}$ across all tags.
   - **Independent Softmax** *(implemented in notebook)* predicts each token independently via cross-entropy loss.
   - **CRF Extension (BiLSTM-CRF)** *(syllabus standard)* adds a trainable tag-transition matrix $A_{y_{t-1}, y_t}$ and scores the *entire* sequence jointly:
-    $$S(\mathbf{x}, \mathbf{y}) = \sum_{t=1}^{T} \bigl(P_{t, y_t} + A_{y_{t-1}, y_t}\bigr), \qquad P(\mathbf{y} \mid \mathbf{x}) = \frac{\exp S(\mathbf{x}, \mathbf{y})}{\sum_{\tilde{\mathbf{y}}} \exp S(\mathbf{x}, \tilde{\mathbf{y}})}$$
+
+$$S(\mathbf{x}, \mathbf{y}) = \sum_{t=1}^{T} \bigl(P_{t, y_t} + A_{y_{t-1}, y_t}\bigr), \qquad P(\mathbf{y} \mid \mathbf{x}) = \frac{\exp S(\mathbf{x}, \mathbf{y})}{\sum_{\tilde{\mathbf{y}}} \exp S(\mathbf{x}, \tilde{\mathbf{y}})}$$
+
     Training computes the partition function via the **Forward algorithm**; inference decodes the globally optimal valid tag path via the **Viterbi algorithm** in $O(T \cdot |\mathcal{Y}|^2)$.
 - **Advantages:** BiLSTM captures surrounding syntax and casing patterns; adding a CRF layer explicitly eliminates illegal transitions (e.g., `O → I-DATE`).
 - **Disadvantages:** Scratch word embeddings struggle with rare names/OOV entities; slower sequential recurrence than Transformer self-attention.

@@ -23,7 +23,9 @@ Information Retrieval (IR) ranks corpus documents $\mathcal{D}$ by relevance sco
 ### 2.1 Lexical Retrieval: BM25 (`BM25Okapi`)
 
 - **How it works:** Improves upon TF-IDF with **term-frequency saturation** ($k_1$) and **document-length normalization** ($b$):
-  $$\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d) \cdot (k_1 + 1)}{f(t, d) + k_1 \left(1 - b + b \cdot \frac{|d|}{\text{avgdl}}\right)}$$
+
+$$\text{BM25}(q, d) = \sum_{t \in q} \text{IDF}(t) \cdot \frac{f(t, d) \cdot (k_1 + 1)}{f(t, d) + k_1 \left(1 - b + b \cdot \frac{|d|}{\text{avgdl}}\right)}$$
+
 - **Advantages:** Blazing fast via inverted indices, excels on exact tickers/acronyms/rare proper nouns, zero GPU required.
 - **Disadvantages:** Zero synonym/paraphrase awareness (*"mortgage"* vs. *"home loan"*); cannot match conceptual similarity without shared tokens.
 - **When to use:** Exact-match search, legal/SKU/ID queries, and the lexical arm of **hybrid search**.
@@ -45,7 +47,8 @@ Information Retrieval (IR) ranks corpus documents $\mathcal{D}$ by relevance sco
 - **`Recall@K`:** Fraction of all relevant documents found within the top $K$ results.
 - **`MRR@K` (Mean Reciprocal Rank):** Average of $1 / \text{rank}$ of the *first* relevant hit within top $K$ (rewards placing a good answer at rank 1).
 - **`nDCG@K` (Normalized Discounted Cumulative Gain):** Rewards placing relevant (and graded-score) documents as high as possible with logarithmic rank discount:
-  $$\text{DCG}@K = \sum_{i=1}^{K} \frac{2^{\text{rel}_i} - 1}{\log_2(i+1)}, \qquad \text{nDCG}@K = \frac{\text{DCG}@K}{\text{IDCG}@K}$$
+
+$$\text{DCG}@K = \sum_{i=1}^{K} \frac{2^{\text{rel}_i} - 1}{\log_2(i+1)}, \qquad \text{nDCG}@K = \frac{\text{DCG}@K}{\text{IDCG}@K}$$
 
 ## 3. Pipeline Architecture
 
@@ -82,7 +85,7 @@ flowchart LR
 
 | System | Index Build Time | Query Time Complexity | Memory Footprint | Max Seq Len | OOV / Synonym Handling |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| BM25Okapi | $O(N \cdot L)$ | $O(\text{avg\_postings})$ | Inverted index | Unbounded | Exact token match only |
+| BM25Okapi | $O(N \cdot L)$ | $O(\text{avg postings})$ | Inverted index | Unbounded | Exact token match only |
 | FAISS `IndexFlatIP` | $O(1)$ (copy) | $O(N \cdot d)$ | $4Nd$ bytes (~88 MB for 57K×384) | `256` tokens (MiniLM) | Dense semantic matching |
 | FAISS `IndexIVFFlat` | $O(I \cdot N \cdot \text{nlist} \cdot d)$ | $O(\frac{\text{nprobe}}{\text{nlist}} N \cdot d)$ | $4Nd$ + centroids | `256` tokens (MiniLM) | Dense semantic (approx.) |
 | FAISS `IndexHNSWFlat` | $O(N \log N \cdot M \cdot d)$ | $O(\log N \cdot \text{efSearch} \cdot d)$ | $4Nd + 8NM$ graph links | `256` tokens (MiniLM) | Dense semantic (approx.) |

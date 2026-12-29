@@ -37,11 +37,13 @@ Extractive Question Answering learns a pointer over a source context: given `(qu
 ### 2.3 Fine-Tuned BERT for SQuAD v2.0 (Span Heads + `[CLS]` Null-Answer Abstention)
 
 - **How it works:** Packs `[CLS] question [SEP] context [SEP]` into `bert-base-uncased` with segment IDs separating question (`0`) from context (`1`). Two linear heads project every final hidden state $h_i$ into start and end logits ($s_i = \mathbf{w}_s^\top h_i$, $e_i = \mathbf{w}_e^\top h_i$):
-  $$P_{\text{start}}(i) = \frac{\exp(s_i)}{\sum_j \exp(s_j)}, \qquad P_{\text{end}}(j) = \frac{\exp(e_j)}{\sum_k \exp(e_k)}$$
+
+$$P_{\text{start}}(i) = \frac{\exp(s_i)}{\sum_j \exp(s_j)}, \qquad P_{\text{end}}(j) = \frac{\exp(e_j)}{\sum_k \exp(e_k)}$$
+
   Training minimizes $\mathcal{L} = \frac{1}{2}\bigl(\text{CE}(s, y_{\text{start}}) + \text{CE}(e, y_{\text{end}})\bigr)$.
   - **Unanswerable handling:** Points both `start_positions` and `end_positions` to the **`[CLS]` token (index 0)**.
   - **Sliding-window chunking:** Long passages are split with `max_length=384` and `doc_stride=128`; chunks that don't contain the gold span also receive target `[CLS]`.
-  - **Decoding & Abstention:** Compares the minimum null score across chunks ($s_0 + e_0$) against the best valid context span ($s_i + e_j, \, i \le j, \, j-i+1 \le 30$): abstain (`""`) if $\text{null\_score} - \text{best\_span\_score} > \tau$.
+  - **Decoding & Abstention:** Compares the minimum null score across chunks ($s_0 + e_0$) against the best valid context span ($s_i + e_j, \, i \le j, \, j-i+1 \le 30$): abstain (`""`) if $\text{score}_{\text{null}} - \text{score}_{\text{span}} > \tau$.
 - **Advantages:** Jointly solves exact span extraction and calibrated abstention; strictly grounded in passage text; handles long contexts without truncation loss.
 - **Disadvantages:** Cannot synthesize answers spread across multiple non-contiguous sentences; requires tuning null threshold $\tau$ for precision/recall tradeoffs.
 - **When to use:** Enterprise document QA, policy/contract readers, compliance assistants where unsupported answers are unacceptable.
@@ -51,7 +53,9 @@ Extractive Question Answering learns a pointer over a source context: given `(qu
 Both metrics apply SQuAD string normalization (lowercase, strip punctuation, remove articles `a`/`an`/`the`, collapse whitespace):
 - **Exact Match (EM):** Binary $1$ if normalized prediction equals any gold reference identically (or both are `""` on `NoAns`), else $0$.
 - **Token-Level F1:** Bag-of-tokens harmonic mean between prediction and gold overlap:
-  $$\text{Precision} = \frac{|P \cap G|}{|P|}, \qquad \text{Recall} = \frac{|P \cap G|}{|G|}, \qquad \text{F1} = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+
+$$\text{Precision} = \frac{|P \cap G|}{|P|}, \qquad \text{Recall} = \frac{|P \cap G|}{|G|}, \qquad \text{F1} = \frac{2 \cdot \text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}}$$
+
   *(A high F1 with lower EM signals the model finds the right neighborhood but misses exact span boundaries by 1–2 words.)*
 
 ## 3. Pipeline Architecture

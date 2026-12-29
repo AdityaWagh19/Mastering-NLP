@@ -38,7 +38,9 @@ Text preprocessing maps raw Unicode strings $x \in \Sigma^*$ into discrete token
 ### 2.3 Lemmatization (WordNet POS-Aware & spaCy)
 
 - **How it works:** Lemmatizers combine morphological dictionaries and Part-of-Speech (POS) tags to recover the canonical dictionary **lemma**. For example, *"better"* (ADJ) maps to *"good"*, whereas *"saw"* maps to *"see"* (VERB) or *"saw"* (NOUN) depending on its syntactic context:
-  $$\text{lemma}(w, \text{POS}) = \arg\min_{l \in \mathcal{L}} \text{morph\_cost}(w \to l \mid \text{POS})$$
+
+$$\text{lemma}(w, \text{POS}) = \arg\min_{l \in \mathcal{L}} \text{cost}_{\text{morph}}(w \to l \mid \text{POS})$$
+
 - **Advantages:** Outputs valid, human-readable words; avoids conflating unrelated homographs; preserves interpretability for topic modeling and feature inspection.
 - **Disadvantages:** Slower than stemming due to POS tagging and lexicon lookups; still vulnerable to typos and slang absent from the lexicon.
 - **When to use:** Topic modeling (LDA/NMF), interpretable keyword analysis, legal/medical NLP, and downstream tasks sensitive to grammatical meaning.

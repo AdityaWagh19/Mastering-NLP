@@ -31,8 +31,11 @@ Text representation maps a variable-length token sequence into a fixed-size vect
 ### 2.2 TF-IDF (Term Frequency – Inverse Document Frequency)
 
 - **How it works:** Re-weights term counts by how rare/discriminative a term is across the corpus of $N$ documents. With sublinear TF scaling (used in our notebook):
-  $$\text{tf\_sub}(t, d) = 1 + \log(\text{tf}_{t,d}), \qquad \text{idf}(t) = \log\!\left(\frac{1 + N}{1 + \text{df}(t)}\right) + 1$$
-  $$\text{tfidf}(t, d) = \text{tf\_sub}(t, d) \times \text{idf}(t)$$
+
+$$\text{tf}_{\text{sub}}(t, d) = 1 + \log(\text{tf}_{t,d}), \qquad \text{idf}(t) = \log\!\left(\frac{1 + N}{1 + \text{df}(t)}\right) + 1$$
+
+$$\text{tfidf}(t, d) = \text{tf}_{\text{sub}}(t, d) \times \text{idf}(t)$$
+
   Followed by $L_2$ normalization so long and short documents compare fairly under dot products.
 - **Advantages:** Suppresses uninformative frequent words, surfaces strong class-discriminative keywords, supports n-grams (`(1, 2)`) for local phrasing, and remains remarkably competitive on linear text classification.
 - **Disadvantages:** Still sparse and lexical (no synonym sharing); cannot capture long-range word order or polysemy.
@@ -44,7 +47,9 @@ Text representation maps a variable-length token sequence into a fixed-size vect
   - **CBOW (Continuous Bag-of-Words, `sg=0`):** Averages context vectors around position $t$ to predict the center word $w_t$.
   - **Skip-gram (`sg=1`):** Uses center word $w_t$ to predict each surrounding context word $w_{t+j}$ ($-c \le j \le c, j \ne 0$).
   - **Negative Sampling (SGNS):** Replaces the expensive full-vocabulary softmax ($O(|\mathcal{V}|)$ per step) with binary logistic classification contrasting 1 true context pair against $k$ noise words drawn from the smoothed unigram distribution $P_n(w) \propto U(w)^{3/4}$:
-    $$\mathcal{L}_{\text{SGNS}} = -\log \sigma(\mathbf{u}_o^\top \mathbf{v}_c) - \sum_{i=1}^{k} \mathbb{E}_{w_i \sim P_n}\!\left[\log \sigma(-\mathbf{u}_{w_i}^\top \mathbf{v}_c)\right]$$
+
+$$\mathcal{L}_{\text{SGNS}} = -\log \sigma(\mathbf{u}_o^\top \mathbf{v}_c) - \sum_{i=1}^{k} \mathbb{E}_{w_i \sim P_n}\!\left[\log \sigma(-\mathbf{u}_{w_i}^\top \mathbf{v}_c)\right]$$
+
 - **Advantages:** Compact dense vectors (zero sparsity), captures linear semantic analogies ($\vec{\text{king}} - \vec{\text{man}} + \vec{\text{woman}} \approx \vec{\text{queen}}$), strong nearest-neighbor clustering.
 - **Disadvantages:** **Static** embeddings assign a single vector per word (fails on polysemy like river *bank* vs. financial *bank*); ignores word order when averaged into doc vectors; cannot embed unseen OOV words.
 - **When to use:** Domain-specific lexical discovery, synonym expansion, low-memory embedding features, or initialization for RNNs/CNNs.
@@ -52,7 +57,9 @@ Text representation maps a variable-length token sequence into a fixed-size vect
 ### 2.4 Related Syllabus Representations: GloVe & FastText
 
 - **GloVe (Global Vectors):** Combines global corpus statistics with local context windows by factorizing the log word-word co-occurrence matrix $X_{ij}$ via weighted least squares:
-  $$J = \sum_{i,j=1}^{|\mathcal{V}|} f(X_{ij})\bigl(\mathbf{w}_i^\top \tilde{\mathbf{w}}_j + b_i + \tilde{b}_j - \log X_{ij}\bigr)^2$$
+
+$$J = \sum_{i,j=1}^{|\mathcal{V}|} f(X_{ij})\bigl(\mathbf{w}_i^\top \tilde{\mathbf{w}}_j + b_i + \tilde{b}_j - \log X_{ij}\bigr)^2$$
+
   where $f(X_{ij})$ caps influence of ultra-frequent pairs. Often trains faster on global counts than streaming Skip-gram.
 - **FastText:** Extends Skip-gram by representing every word as a bag of character $n$-grams (e.g., `<app`, `app`, `ppl`, `ple>`). A word's vector is the sum of its subword vectors — enabling meaningful embeddings for **rare words, typos, and unseen OOV tokens**.
 

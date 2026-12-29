@@ -1,0 +1,6 @@
+{
+  "model_name": "bert-base-uncased",
+  "max_length": 320,
+  "doc_stride": 96,
+  "null_threshold": 0.0
+}

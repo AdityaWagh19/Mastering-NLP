@@ -1,0 +1,28 @@
+{
+  "dataset": "rajpurkar/squad_v2",
+  "seed": 42,
+  "null_threshold": 0.0,
+  "models": [
+    {
+      "model": "TF-IDF Heuristic",
+      "overall_em": 17.12,
+      "overall_f1": 23.52,
+      "hasans_f1": 13.09,
+      "noans_em": 33.5
+    },
+    {
+      "model": "DistilBERT (SQuAD v1)",
+      "overall_em": 39.38,
+      "overall_f1": 42.26,
+      "hasans_f1": 86.46,
+      "noans_em": 0.0
+    },
+    {
+      "model": "BERT-base (SQuAD v2)",
+      "overall_em": 49.62,
+      "overall_f1": 52.48,
+      "hasans_f1": 49.32,
+      "noans_em": 55.5
+    }
+  ]
+}

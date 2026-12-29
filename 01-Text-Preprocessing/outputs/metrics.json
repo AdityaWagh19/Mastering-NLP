@@ -1,0 +1,63 @@
+{
+  "dataset": "thoughtvector/customer-support-on-twitter",
+  "sample_size": 50000,
+  "seed": 42,
+  "best_strategy": "01_baseline_whitespace",
+  "test_macro_f1_best": 0.9695,
+  "strategies": [
+    {
+      "strategy": "01_baseline_whitespace",
+      "train_vocab_size": 74812,
+      "vocab_reduction_pct": 0.0,
+      "avg_tokens_per_doc": 19.75,
+      "val_oov_rate_pct": 8.13,
+      "docs_per_sec": 53748.8,
+      "val_macro_f1": 0.9663
+    },
+    {
+      "strategy": "02_social_tweet_tokenizer",
+      "train_vocab_size": 22917,
+      "vocab_reduction_pct": 69.37,
+      "avg_tokens_per_doc": 10.79,
+      "val_oov_rate_pct": 3.26,
+      "docs_per_sec": 976.1,
+      "val_macro_f1": 0.9113
+    },
+    {
+      "strategy": "03_porter_stemming",
+      "train_vocab_size": 17955,
+      "vocab_reduction_pct": 76.0,
+      "avg_tokens_per_doc": 10.79,
+      "val_oov_rate_pct": 2.62,
+      "docs_per_sec": 3116.8,
+      "val_macro_f1": 0.9081
+    },
+    {
+      "strategy": "04_snowball_stemming",
+      "train_vocab_size": 17978,
+      "vocab_reduction_pct": 75.97,
+      "avg_tokens_per_doc": 10.79,
+      "val_oov_rate_pct": 2.62,
+      "docs_per_sec": 3541.1,
+      "val_macro_f1": 0.9081
+    },
+    {
+      "strategy": "05_wordnet_lemmatization",
+      "train_vocab_size": 20402,
+      "vocab_reduction_pct": 72.73,
+      "avg_tokens_per_doc": 10.79,
+      "val_oov_rate_pct": 3.01,
+      "docs_per_sec": 977.5,
+      "val_macro_f1": 0.9066
+    },
+    {
+      "strategy": "06_wordpiece_bert",
+      "train_vocab_size": 15007,
+      "vocab_reduction_pct": 79.94,
+      "avg_tokens_per_doc": 29.71,
+      "val_oov_rate_pct": 0.44,
+      "docs_per_sec": 3714.2,
+      "val_macro_f1": 0.9556
+    }
+  ]
+}

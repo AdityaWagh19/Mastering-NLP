@@ -2,7 +2,7 @@
 
 Noisy customer-support text breaks naive NLP pipelines with `@mentions`, URLs, emojis, contractions, typos, and inflectional variants that inflate vocabulary size and OOV rates.
 Using a deterministic 50,000-tweet balanced subsample of **Customer Support on Twitter** (2,811,774 rows via Kaggle CLI), this module benchmarks six tokenization, stemming, lemmatization, and subword pipelines end to end.
-**Headline result:** *[Pending execution — run `walkthrough.ipynb` to populate exact vocab reduction, OOV rate, throughput, and downstream macro-F1 from `outputs/metrics.json`.]*
+**Headline result:** **WordPiece (`bert-base-uncased`)** slashed train vocabulary by **79.94%** (`74,812 → 15,007`) and cut validation OOV from **8.13% → 0.44%**, while keeping stopwords & raw `@mentions` gave `01_baseline_whitespace` the top inbound probe score (**0.9695 Test Macro-F1**) — proving aggressive preprocessing must match the downstream task.
 
 ## 1. Dataset Card
 
@@ -103,25 +103,31 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` to populate exact numbers from `outputs/metrics.json` and render both diagnostic plots.
+> **Executed:** 50,000 balanced unique tweets (`SEED = 42`), held-out **Test Macro-F1 = 0.9695** (`01_baseline_whitespace`). Exact numbers pulled from `outputs/metrics.json`.
 
 | Strategy | Train Vocab Size | Vocab Reduction (%) | Avg Tokens/Doc | Val OOV Rate (%) | Throughput (docs/s) | Val Macro-F1 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `01_baseline_whitespace` | *TBD* | 0.0% | *TBD* | *TBD* | *TBD* | *TBD* |
-| `02_social_tweet_tokenizer` | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `03_porter_stemming` | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `04_snowball_stemming` | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `05_wordnet_lemmatization` | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
-| `06_wordpiece_bert` | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* | *TBD* |
+| `01_baseline_whitespace` | 74,812 | 0.00% | 19.75 | 8.13% | 53,748.8 | **0.9663** |
+| `06_wordpiece_bert` | **15,007** | **79.94%** | 29.71 | **0.44%** | 3,714.2 | 0.9556 |
+| `02_social_tweet_tokenizer` | 22,917 | 69.37% | 10.79 | 3.26% | 976.1 | 0.9113 |
+| `03_porter_stemming` | 17,955 | 76.00% | 10.79 | 2.62% | 3,116.8 | 0.9081 |
+| `04_snowball_stemming` | 17,978 | 75.97% | 10.79 | 2.62% | 3,541.1 | 0.9081 |
+| `05_wordnet_lemmatization` | 20,402 | 72.73% | 10.79 | 3.01% | 977.5 | 0.9066 |
 
 ### Why Did X Happen?
 
-*Populate after running the notebook (e.g., compare how much vocab compression came from URL/mention masking vs. stemming, why WordPiece slashes OOV rate while increasing avg tokens/doc, and whether stemming hurt or helped the inbound probe).*
+- **Why did `01_baseline_whitespace` beat every cleaned pipeline on Macro-F1 (`0.9663` vs. `0.9066–0.9113`)?**
+  Our stopword-filtered pipelines (`02`–`05`) dropped pronouns (*"we"*, *"you"*, *"your"*, *"my"*, *"i"*) and masked `@mentions` to `<user>`. In customer-support Twitter, **brand replies disproportionately use *"we"* / *"your"* and tag customer handles**, while customers use *"i"* / *"my"* and tag brand handles! Removing stopwords and handles threw away the single strongest task signal.
+- **Why did `06_wordpiece_bert` recover almost all F1 (`0.9556`) while cutting vocab by 79.94% and OOV by 94.6% (`8.13% → 0.44%`)?**
+  `wordpiece_tokenize` kept stopwords (including pronouns!) and decomposed typos/rare words into known subwords — delivering both ultra-low OOV and strong classification signal at the cost of longer sequences (`29.71` vs. `19.75` avg tokens/doc).
+- **Why did Porter & Snowball stemming tie (`0.9081` F1, `2.62%` OOV) and outperform lemmatization on speed (`3×` faster)?**
+  Both rule-based stemmers run in pure suffix-rewrite loops without POS tagging; WordNet lemmatization adds Penn Treebank POS tagging per tweet (`977.5` docs/s vs. `3,541.1` docs/s) while producing cleaner dictionary lemmas (`20,402` vs. `17,955` vocab).
+- **Practical lesson:** *Blindly applying "standard" stopword removal + stemming hurts pronoun- and entity-sensitive tasks.* Always benchmark preprocessing against a raw baseline on the actual downstream metric.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `01_eda.png` | Quantify raw length skew, class balance, noise artifact prevalence, and top raw n-grams before choosing cleaning rules. | Left-skewed lengths confirm short social text; high `%` bars for `@mentions`/URLs/contractions justify social-aware normalization. | *TBD after execution* |
-| `02_eval.png` | Compare all six strategies side by side on vocab compactness, validation OOV rate, and downstream macro-F1. | Lower vocab size & OOV bars indicate stronger compression; higher F1 confirms task signal was preserved rather than scrubbed away. | *TBD after execution* |
+| `01_eda.png` | Quantify raw length skew, class balance, noise artifact prevalence, and top raw n-grams before choosing cleaning rules. | Tweets cluster tightly around 15–28 words; nearly 98% contain `@mentions`, ~39% contractions, ~24% URLs, ~6% emojis, ~5% hashtags. Top raw n-grams (`to`, `the`, `you`, `we`, `your`, `https co`) already reveal pronoun asymmetry. | Massive social noise exists, **and** raw pronouns/mentions carry strong inbound-vs-brand signal (`25,000` balanced per class). |
+| `02_eval.png` | Compare all six strategies side by side on vocab compactness, validation OOV rate, and downstream macro-F1. | WordPiece achieves the shortest vocab & OOV bars (`15,007` / `0.44%`); stopword-filtered pipelines (`02`–`05`) drop ~5.5 F1 points compared to pronoun-preserving whitespace (`0.9663`) and WordPiece (`0.9556`). | **WordPiece delivers the best compression-OOV-F1 balance**; blind stopword removal drops key conversational pronouns. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

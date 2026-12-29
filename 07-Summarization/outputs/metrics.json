@@ -1,0 +1,25 @@
+{
+  "dataset": "knkarthick/samsum",
+  "seq2seq_model": "t5-small",
+  "seed": 42,
+  "models": [
+    {
+      "model": "Lead-2 (Heuristic)",
+      "rouge1": 0.2788,
+      "rouge2": 0.0679,
+      "rougeL": 0.2234
+    },
+    {
+      "model": "TextRank (Extractive)",
+      "rouge1": 0.2375,
+      "rouge2": 0.0492,
+      "rougeL": 0.1941
+    },
+    {
+      "model": "T5-small (Abstractive)",
+      "rouge1": 0.4434,
+      "rouge2": 0.1967,
+      "rougeL": 0.3612
+    }
+  ]
+}

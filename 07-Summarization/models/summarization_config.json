@@ -1,0 +1,7 @@
+{
+  "model_name": "t5-small",
+  "prefix": "summarize: ",
+  "max_input_len": 256,
+  "max_target_len": 64,
+  "num_beams": 4
+}

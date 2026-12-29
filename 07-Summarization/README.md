@@ -2,14 +2,14 @@
 
 Multi-speaker chat threads are full of turn-taking, slang, and first-person pronouns (*"I'll bring it"*), causing naive copy-based summarizers to produce fragmented, ambiguous snippets.
 On **SAMSum** (16,369 messenger dialogues with human-written third-person summaries), this module contrasts a **Lead-2** heuristic, graph-based **TextRank**, and fine-tuned **`t5-small`** (Seq2Seq with beam search) evaluated with ROUGE-1, ROUGE-2, and ROUGE-L.
-**Headline result:** *[Pending execution — run `walkthrough.ipynb` to populate exact ROUGE-1/2/L scores and qualitative dialogue summaries from `outputs/metrics.json`.]*
+**Headline result:** **Fine-tuned `t5-small` (Abstractive)** dominated SAMSum dialogue summarization (**ROUGE-1 `0.4434` · ROUGE-2 `0.1967` · ROUGE-L `0.3612`**), nearly **tripling ROUGE-2** over **Lead-2** (`0.0679`) and quadrupling **TextRank** (`0.0492`) — proving why abstractive generation excels on multi-speaker chat threads.
 
 ## 1. Dataset Card
 
 | Attribute | Details |
 | :--- | :--- |
 | **Source** | Hugging Face `datasets`: `knkarthick/samsum` |
-| **Official Splits** | Train: 14,732 / Validation: 818 / Test: 819 dialogues *(default reproducible cap: 6,000 train / 400 val / 400 test; set `None` for full run)* |
+| **Official Splits** | Train: 14,732 / Validation: 818 / Test: 819 dialogues *(executed working cap: 4,000 train / 250 val / 250 test, `SEED = 42`, `L=256/64`; set `None` for full run)* |
 | **Text Domain** | Natural, multi-speaker English messenger-style conversations (2–30+ turns) |
 | **Target / Task** | Dialogue-to-summary generation (`dialogue` → concise 3rd-person human `summary`) |
 | **Key Linguistic Challenges** | Pronoun & coreference resolution (*"he"*, *"she"*, *"it"*), informal typos/emojis/laughter, speaker-name attribution, fragmented short turns, and high compression ratio (~4–6× shorter than source dialogue) |
@@ -95,22 +95,27 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` to populate exact ROUGE scores from `outputs/metrics.json` and render both plots.
+> **Executed:** SAMSum (`4,000` train / `250` val / `250` test, `MAX_INPUT_LEN=256`, `MAX_TARGET_LEN=64`, `num_beams=4`, `SEED = 42`, `fp16=False` for T5 stability). Exact numbers pulled from `outputs/metrics.json`.
 
 | Model | ROUGE-1 | ROUGE-2 | ROUGE-L |
 | :--- | :---: | :---: | :---: |
-| Lead-2 (Heuristic) | *TBD* | *TBD* | *TBD* |
-| TextRank (Extractive) | *TBD* | *TBD* | *TBD* |
-| T5-small (Abstractive) | *TBD* | *TBD* | *TBD* |
+| **T5-small (Abstractive)** | **0.4434** | **0.1967** | **0.3612** |
+| Lead-2 (Heuristic) | 0.2788 | 0.0679 | 0.2234 |
+| TextRank (Extractive) | 0.2375 | 0.0492 | 0.1941 |
 
 ### Why Did X Happen?
 
-*Populate after running the notebook (e.g., compare how badly Lead-2 and TextRank miss resolutions and speaker attribution compared to `t5-small`, and inspect any speaker-confusion hallucinations in generated summaries).*
+- **Why did `t5-small` jump +16.46 ROUGE-1 and nearly 3× ROUGE-2 over Lead-2 (`0.1967` vs. `0.0679`)?**
+  Human SAMSum summaries rewrite first-person chat (*"I'll bring the cake"*) into concise third-person narrative (*"Lisa will bring the cake"*). Copying raw turns preserves speaker prefixes (`Anna: ...`) and pronouns, preventing multi-word bigram overlap (`ROUGE-2`).
+- **Why did TextRank actually score *below* Lead-2 (`0.2375` vs. `0.2788` ROUGE-1)?**
+  In multi-speaker messenger threads, turns are short, informal, and lexically sparse — so pairwise TF-IDF cosine similarity forms noisy, disconnected graphs where filler turns or echoed words outrank informative opening context. Lead-2 reliably captures who opens the conversation and what topic is introduced.
+- **Why run `t5-small` with `fp16=False`?**
+  Vanilla T5-v1.0 activations can overflow FP16 dynamic range and collapse to `NaN` loss; FP32 converged smoothly across 3 epochs (`eval_loss = 1.8096 → 1.7771`) with zero numerical instability.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `01_eda.png` | Verify dialogue/summary lengths, turn counts, and compression ratios to set `MAX_INPUT_LEN` and `MAX_TARGET_LEN`. | Short summaries (< 60 words) validate `MAX_TARGET_LEN=96`; turn distributions confirm multi-speaker density. | *TBD after execution* |
-| `02_eval.png` | Compare ROUGE-1, ROUGE-2, and ROUGE-L F1 across extractive vs. abstractive systems. | `ROUGE-2` jumps sharply when the model produces fluent third-person phrasing instead of raw chat turns. | *TBD after execution* |
+| `01_eda.png` | Verify dialogue/summary lengths, turn counts, and compression ratios to set `MAX_INPUT_LEN` and `MAX_TARGET_LEN`. | Most dialogues sit between 20–150 words (tail past 250 words is small), summaries cluster sharply at 8–30 words, turns span 3–30, and compression centers near `0.20×`. | `MAX_INPUT_LEN=256` and `MAX_TARGET_LEN=64` cover the vast majority of SAMSum conversations with minimal truncation. |
+| `02_eval.png` | Compare ROUGE-1, ROUGE-2, and ROUGE-L F1 across extractive vs. abstractive systems. | `T5-small` towers above both baselines across every metric — especially `ROUGE-2` (`0.197` vs. `0.068` / `0.049`), while `TextRank` trails `Lead-2`. | **Abstractive Seq2Seq is essential for dialogue summarization**; extractive copying struggles badly with turn-taking and pronouns. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

@@ -2,7 +2,7 @@
 
 Manually cataloging tens of thousands of rapidly evolving machine learning papers is infeasible, yet classical word-count topic models often blur closely related subfields.
 On **ML arXiv Papers** (`CShorten/ML-ArXiv-Papers`; ~117,592 titles and abstracts, 15,000-paper subsample), this module benchmarks NMF (TF-IDF baseline), Latent Dirichlet Allocation (LDA), and neural **BERTopic** (Sentence-BERT + UMAP + HDBSCAN + c-TF-IDF) using a shared `C_v` coherence and topic-diversity framework.
-**Headline result:** *[Pending execution — run `walkthrough.ipynb` to populate exact `C_v` coherence, topic diversity, outlier percentage, and discovered ML themes from `outputs/metrics.json`.]*
+**Headline result:** **BERTopic (`all-MiniLM-L6-v2` + UMAP + HDBSCAN)** achieved the top topic coherence (**`C_v` = `0.7050`**, diversity **`0.9333`**, `28.75%` outliers), narrowly ahead of **NMF (TF-IDF)** (**`C_v` = `0.6858`**, diversity **`0.9533`**, `0%` outliers) and far ahead of **LDA (Gensim)** (**`C_v` = `0.5094`**, diversity **`0.7000`**) — uncovering crisp ML subfields from *reinforcement learning* to *federated privacy* and *graph networks*.
 
 ## 1. Dataset Card
 
@@ -97,22 +97,27 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` to populate exact numbers from `outputs/metrics.json` and render both diagnostic plots.
+> **Executed:** 15,000 ML arXiv abstracts (`12,750` train / `2,250` held-out, `N_TOPICS = 15`, `SEED = 42`). Exact numbers pulled from `outputs/metrics.json`.
 
 | Model | # Topics | Coherence (`C_v`) | Topic Diversity | Outlier % |
 | :--- | :---: | :---: | :---: | :---: |
-| NMF (TF-IDF) | 15 | *TBD* | *TBD* | 0.0% |
-| LDA (Gensim) | 15 | *TBD* | *TBD* | 0.0% |
-| BERTopic (MiniLM) | 15 | *TBD* | *TBD* | *TBD* |
+| **BERTopic (MiniLM)** | 15 | **0.7050** | 0.9333 | 28.75% |
+| NMF (TF-IDF) | 15 | 0.6858 | **0.9533** | **0.0%** |
+| LDA (Gensim) | 15 | 0.5094 | 0.7000 | 0.0% |
 
 ### Why Did X Happen?
 
-*Populate after running the notebook (e.g., analyze why NMF produces crisp lexical terms on technical abstracts, compare BERTopic's semantic specificity and outlier rate, and inspect which ML subfields emerged).*
+- **Why did BERTopic win on `C_v` coherence (`0.7050`) while leaving `28.75%` outliers?**
+  By clustering dense semantic embeddings via HDBSCAN before naming topics with c-TF-IDF, BERTopic groups genuinely related subfields (*speech/audio*, *RL/policy/reward*, *federated privacy*, *EEG/clinical sleep*, *time series/traffic*) and refuses to force cross-disciplinary or noisy abstracts into ill-fitting buckets.
+- **Why did NMF (TF-IDF) score nearly as high (`0.6858` `C_v`) with the highest diversity (`0.9533`) and zero outliers?**
+  Technical ML abstracts (~170 words) are packed with distinctive domain jargon (`graph`, `federated`, `stochastic`, `kmeans`). Non-negative low-rank factorization over IDF-weighted terms separates sharp additive vocabularies effortlessly — making NMF an unbeatable fast CPU baseline.
+- **Why did LDA trail substantially (`0.5094` `C_v`, `0.7000` diversity)?**
+  With only 5 online variational passes and 15 Dirichlet topics over a large technical vocabulary, LDA lets high-frequency overlapping words bleed across multiple topics (cutting unique top-10 word diversity to 70%). More passes (`15–30`), tuned `alpha`/`eta`, or tighter `max_df` typically narrow that gap.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `01_eda.png` | Verify abstract length distribution and confirm domain stopwords were filtered before modeling. | Concentrated lengths (~120–250 words) validate both LDA co-occurrence and MiniLM's 256-token window. | *TBD after execution* |
-| `02_eval.png` | Compare `C_v` coherence vs. topic diversity across all 3 models and show top-10 BERTopic cluster sizes. | Look for high `C_v` *and* high diversity; balanced cluster bars show distinct subfields rather than one giant catch-all topic. | *TBD after execution* |
+| `01_eda.png` | Verify abstract length distribution and confirm domain stopwords were filtered before modeling. | Near-Gaussian distribution centered at ~170 words (range ~50–300); top TF-IDF terms are real ML signals (`neural`, `deep`, `graph`, `classification`, `optimization`) with boilerplate stripped. | Clean abstract lengths fit well inside MiniLM's 256-token window and give LDA/NMF strong word co-occurrence. |
+| `02_eval.png` | Compare `C_v` coherence vs. topic diversity across all 3 models and show top-10 BERTopic cluster sizes. | Left panel shows BERTopic & NMF clustered near ~0.70 coherence and >0.93 diversity while LDA lags; right panel reveals 10 clearly named ML subfields (`neural/adversarial`, `speech/audio`, `RL`, `optimization`, `graphs/molecular`, `federated privacy`, `EEG/sleep`, `recommendation`, `time series`, `clustering`). | **BERTopic delivers the sharpest semantic coherence (`0.7050`)**, while NMF offers a strong zero-outlier CPU baseline (`0.6858`). |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

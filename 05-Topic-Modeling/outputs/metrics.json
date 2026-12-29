@@ -1,0 +1,28 @@
+{
+  "dataset": "CShorten/ML-ArXiv-Papers",
+  "seed": 42,
+  "sample_size": 15000,
+  "models": [
+    {
+      "model": "NMF (TF-IDF)",
+      "num_topics": 15,
+      "coherence_cv": 0.6858,
+      "topic_diversity": 0.9533,
+      "outlier_pct": 0.0
+    },
+    {
+      "model": "LDA (Gensim)",
+      "num_topics": 15,
+      "coherence_cv": 0.5094,
+      "topic_diversity": 0.7,
+      "outlier_pct": 0.0
+    },
+    {
+      "model": "BERTopic (MiniLM)",
+      "num_topics": 15,
+      "coherence_cv": 0.705,
+      "topic_diversity": 0.9333,
+      "outlier_pct": 28.75
+    }
+  ]
+}

@@ -144,6 +144,8 @@ flowchart LR
    Lowercasing, stripping punctuation/articles (`a`/`an`/`the`), and collapsing whitespace prevents penalizing trivial surface differences like `"The Eiffel Tower."` vs. `"eiffel tower"`.
 4. **What does a high F1 paired with a significantly lower Exact Match indicate?**
    The model locates the right core entity/answer neighborhood but frequently drifts by 1–2 boundary tokens (e.g., predicting *"President Barack Obama"* instead of *"Barack Obama"*).
+5. **How do you extend extractive QA to open-domain or multi-hop questions safely?**
+   Use a **Retrieve-and-Read** pipeline (hybrid BM25 + dense retriever feeding top passages to a calibrated reader), loop iteratively for multi-hop bridge entities (capped at 2–3 hops), and enforce a calibrated confidence threshold (e.g., temperature scaling / AURC) to abstain rather than propagate errors.
 
 ## 9. Key Terms & Concepts
 

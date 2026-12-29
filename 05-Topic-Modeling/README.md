@@ -156,6 +156,8 @@ flowchart LR
    Class-based TF-IDF concatenates all documents in each discovered cluster into one mega-document, then computes TF-IDF *across clusters* to identify terms most distinctive to each topic.
 4. **How do you choose between LDA and BERTopic in production?**
    Use LDA on massive long-form text corpora without GPUs when soft multi-topic mixtures are required. Use BERTopic on short/noisy text (tweets, support tickets, reviews) when semantic precision, nuance, and rich visualizations matter.
+5. **What do LDA's Dirichlet priors $\alpha$ and $\beta$ control?**
+   **Low $\alpha$** pushes each document toward a few focused topics; **low $\beta$** pushes each topic toward a few sharp, interpretable words (high values create smooth, overlapping mixtures).
 
 ## 9. Key Terms & Concepts
 

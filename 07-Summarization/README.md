@@ -148,6 +148,8 @@ flowchart LR
    ROUGE measures exact surface n-gram overlap, unfairly penalizing valid synonyms/paraphrases. BERTScore aligns contextual embeddings via cosine similarity to capture semantic equivalence.
 4. **How do you mitigate hallucinations in abstractive summarization?**
    Use grounding/constrained decoding, factuality-focused fine-tuning (DPO/RLHF or NLI-filtered training data), smaller temperature/beam penalties, or post-generation NLI verification against source spans.
+5. **How would you summarize a 200-page report exceeding a model's context window?**
+   Use structure-aware **overlapping chunking** (respecting headings/paragraphs) followed by **hierarchical map-reduce summarization**: summarize chunks in parallel, then synthesize intermediate summaries into a final brief — ideally with inline citations back to source chunks.
 
 ## 9. Key Terms & Concepts
 

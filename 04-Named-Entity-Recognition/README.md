@@ -146,6 +146,8 @@ flowchart LR
    Self-attention already captures rich context, so BERT+Softmax is often strong, yet adding a CRF head typically adds ~0.3–1.0 F1 on small/noisy datasets or complex multi-token schemas by enforcing valid BIO paths.
 4. **How do you debug suspiciously high NER validation F1 (~98%)?**
    Check for document-level split leakage (same paragraph in train/val), unintended scoring of `-100`/padding/continuation subwords, or reporting token accuracy instead of span-level `seqeval` F1.
+5. **Why does flat BIO tagging fail on nested entities, and how do modern systems fix it?**
+   BIO assigns exactly one label per token, so it cannot represent *"America"* (`GPE`) nested inside *"Bank of America"* (`ORG`). Span-based extractors (e.g., **GLiNER** scoring start-end pairs against entity prompts) handle overlapping/nested spans and even zero-shot entity schemas.
 
 ## 9. Key Terms & Concepts
 

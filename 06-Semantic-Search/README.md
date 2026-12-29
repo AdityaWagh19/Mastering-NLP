@@ -148,6 +148,8 @@ flowchart LR
    Exact codes, SKUs, tickers, error IDs, rare proper nouns, and exact phrase requirements — making **hybrid search** the standard default.
 4. **What is Product Quantization (PQ)?**
    A lossy vector compression technique splitting high-D vectors into sub-vectors quantized against small codebooks, allowing millions/billions of vectors to fit inside RAM (e.g., `IVF-PQ`).
+5. **Compare metadata pre-filtering vs. post-filtering in production vector search.**
+   Post-filtering runs ANN first and drops non-matching docs (risks empty top-$K$ on selective filters). Pre-filtering applies hard predicates (like `tenant_id` or `date`) before search — safer for ACLs/correctness, though highly selective filters can fragment HNSW graphs without filtered-ANN support.
 
 ## 9. Key Terms & Concepts
 

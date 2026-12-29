@@ -1,0 +1,42 @@
+{
+  "dataset": "heegyu/news-category-dataset",
+  "seed": 42,
+  "results": [
+    {
+      "representation": "BoW (unigrams)",
+      "dim": 13707,
+      "sparsity_pct": 99.9,
+      "val_macro_f1": 0.715,
+      "test_macro_f1": 0.7099,
+      "test_acc": 0.7058,
+      "fit_time_s": 3.13
+    },
+    {
+      "representation": "TF-IDF (1-2 grams)",
+      "dim": 21936,
+      "sparsity_pct": 99.92,
+      "val_macro_f1": 0.7397,
+      "test_macro_f1": 0.7358,
+      "test_acc": 0.7342,
+      "fit_time_s": 5.25
+    },
+    {
+      "representation": "Word2Vec CBOW",
+      "dim": 150,
+      "sparsity_pct": 0.0,
+      "val_macro_f1": 0.5589,
+      "test_macro_f1": 0.5486,
+      "test_acc": 0.548,
+      "fit_time_s": 7.02
+    },
+    {
+      "representation": "Word2Vec Skip-gram",
+      "dim": 150,
+      "sparsity_pct": 0.0,
+      "val_macro_f1": 0.6636,
+      "test_macro_f1": 0.6645,
+      "test_acc": 0.6647,
+      "fit_time_s": 11.43
+    }
+  ]
+}

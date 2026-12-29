@@ -2,7 +2,7 @@
 
 Fine-grained customer intent routing fails when models rely only on overlapping keywords (*"card swallowed"* vs. *"lost or stolen card"* vs. *"card arrival"*).
 On **Banking77** (13,083 real retail-banking queries across 77 single-label intents), this module benchmarks a probabilistic bag-of-words baseline (Multinomial Naive Bayes), a recurrent sequence model (PyTorch BiLSTM), and a contextual Transformer (fine-tuned `bert-base-uncased`).
-**Headline result:** *[Pending execution — run `walkthrough.ipynb` to populate exact official test accuracy, macro-F1, and hardest-intent breakdown from `outputs/metrics.json`.]*
+**Headline result:** **BERT (`bert-base-uncased`)** topped the official Banking77 test set (**0.8951 Acc / 0.8910 Macro-F1**), outperforming **BiLSTM** (**0.8708 / 0.8707**) and **Multinomial Naive Bayes** (**0.8477 / 0.8453**) — with nearly all remaining errors concentrated in semantically overlapping sibling intents and the rarest class (`virtual_card_not_working`, F1 `0.049`).
 
 ## 1. Dataset Card
 
@@ -90,22 +90,28 @@ flowchart LR
 
 ## 6. Experimental Results & Diagnostic Visualizations
 
-> **Status:** Not yet executed. Run `walkthrough.ipynb` to populate exact metrics from `outputs/metrics.json` and render plots.
+> **Executed:** Full official Banking77 splits (`8,502` train / `1,501` val / `3,080` official test, `SEED = 42`). Exact numbers pulled from `outputs/metrics.json`.
 
 | Model | Val Accuracy | Val Macro-F1 | Test Accuracy | Test Macro-F1 |
 | :--- | :---: | :---: | :---: | :---: |
-| Naive Bayes (TF-IDF) | *TBD* | *TBD* | *TBD* | *TBD* |
-| BiLSTM | *TBD* | *TBD* | *TBD* | *TBD* |
-| BERT (`bert-base-uncased`) | *TBD* | *TBD* | *TBD* | *TBD* |
+| **BERT (`bert-base-uncased`)** | **0.8841** | **0.8730** | **0.8951** | **0.8910** |
+| BiLSTM (2-layer, scratch) | 0.8541 | 0.8549 | 0.8708 | 0.8707 |
+| Naive Bayes (TF-IDF) | 0.8454 | 0.8238 | 0.8477 | 0.8453 |
 
 ### Why Did X Happen?
 
-*Populate after running the notebook (e.g., explain the accuracy jump from Naive Bayes → BiLSTM → BERT, inspect the 12 hardest intents for semantic near-duplicates such as `card_payment_fee_charged` vs. `extra_charge_on_statement`, and note whether from-scratch BiLSTM suffered from OOV/limited per-intent data).*
+- **Why did BERT jump +4.57 Macro-F1 over Naive Bayes and +2.03 over BiLSTM?**
+  Banking77 separates subtle paraphrased intents across 77 classes (*"Is it a good time to exchange?"* → `exchange_rate` vs. `exchange_charge`). Pretrained contextual self-attention resolves phrasing variations immediately, whereas MultinomialNB sees only unigram/bigram counts and scratch BiLSTM sees sparse token coverage (~110 samples/intent).
+- **Why was `virtual_card_not_working` (F1 `0.049`) so much harder than every other intent (next lowest `0.667`)?**
+  EDA shows 2 severely underrepresented intents with ~35–40 training examples (less than one-third of the average class count). Under unweighted cross-entropy and 4 epochs, BERT rarely predicts that tiny class, confusing it with neighboring `getting_virtual_card` / `get_disposable_virtual_card` intents.
+- **Why do remaining errors look genuinely reasonable?**
+  The top qualitative misclassifications (*"When will I get my card?"*, *"How long does a card delivery take?"*) are genuine annotation-boundary overlaps between `card_arrival` and `card_delivery_estimate` — textbook evidence that the model learned real semantic intent rather than spurious shortcuts.
+- **Engineering catch during execution:** Removing `group_by_length=True` during `Trainer.predict(hf_te)` prevented length-based sample reordering so per-intent F1 bars and error examples align 1-to-1 with `test_df`.
 
 | Plot / Visual | Why We Used It | How to Interpret It | Key Takeaway |
 | :--- | :--- | :--- | :--- |
-| `01_eda.png` | Check intent count skew, query length tails (justifying `MAX_LEN=64`), and dominant banking keywords. | Tight distribution around ~130 samples/intent confirms balanced training; short length histogram validates `MAX_LEN=64`. | *TBD after execution* |
-| `02_eval.png` | Compare overall test Accuracy/Macro-F1 across all 3 families and spotlight the 12 lowest-F1 intents. | Grouped bar gaps show value of context/pretraining; lowest-F1 intents highlight label ambiguity rather than pure underfitting. | *TBD after execution* |
+| `01_eda.png` | Check intent count skew, query length tails (justifying `MAX_LEN=64`), and dominant banking keywords. | Most intents sit near 110–170 train rows, but 2 tiny outlier classes have ~35–40 rows; nearly all queries are under 40 words; `card`, `account`, `transfer`, `money` dominate TF-IDF. | `MAX_LEN=64` captures virtually all queries cleanly, while rare intents pose an imbalance hazard. |
+| `02_eval.png` | Compare overall test Accuracy/Macro-F1 across all 3 families and spotlight the 12 lowest-F1 intents. | Clear monotonic climb from NB (`0.8453`) → BiLSTM (`0.8707`) → BERT (`0.8910`); right panel isolates `virtual_card_not_working` (`0.049`) far below every other intent (`0.667–0.827`). | **BERT leads across 77 intents**, and fixing class imbalance / sibling overlap is the #1 lever for further gain. |
 
 ![EDA Diagnostics](./outputs/01_eda.png)
 

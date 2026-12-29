@@ -1,0 +1,28 @@
+{
+  "dataset": "PolyAI/banking77",
+  "seed": 42,
+  "best_model": "BERT (bert-base-uncased)",
+  "models": [
+    {
+      "model": "Naive Bayes (TF-IDF)",
+      "val_acc": 0.8454,
+      "val_macro_f1": 0.8238,
+      "test_acc": 0.8477,
+      "test_macro_f1": 0.8453
+    },
+    {
+      "model": "BiLSTM",
+      "val_acc": 0.8541,
+      "val_macro_f1": 0.8549,
+      "test_acc": 0.8708,
+      "test_macro_f1": 0.8707
+    },
+    {
+      "model": "BERT (bert-base-uncased)",
+      "val_acc": 0.8841,
+      "val_macro_f1": 0.873,
+      "test_acc": 0.8951,
+      "test_macro_f1": 0.891
+    }
+  ]
+}
